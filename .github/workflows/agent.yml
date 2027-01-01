@@ -1,0 +1,64 @@
+name: CIC Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Zadanie dla agenta"
+        required: true
+        type: choice
+        options:
+          - status
+          - host-tests
+          - qnx-build
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cic-agent
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    name: Execute approved task
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Repository status
+        if: inputs.task == 'status'
+        run: |
+          echo "=== REPOSITORY ==="
+          git status -sb
+          git log -1 --oneline
+          echo "=== TOOLCHAIN ==="
+          docker --version
+          git --version
+
+      - name: Host build and tests
+        if: inputs.task == 'host-tests'
+        run: |
+          cmake -S . -B build-agent -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-agent --parallel
+          ctest --test-dir build-agent --output-on-failure
+
+      - name: QNX SH-4 build
+        if: inputs.task == 'qnx-build'
+        run: |
+          chmod +x scripts/build-qnx-sh4.sh
+          ./scripts/build-qnx-sh4.sh build-agent-qnx
+
+      - name: Upload logs and build results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cic-agent-${{ github.run_id }}
+          path: |
+            build-agent/Testing/Temporary/
+            build-agent-qnx/
+          if-no-files-found: ignore
+          retention-days: 7
