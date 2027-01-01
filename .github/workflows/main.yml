@@ -88,6 +88,8 @@ jobs:
             -C build-qnx-sh4 .
 
           cat > release-package/build-info.txt <<EOF
+          cd release-package
+          sha256sum *.tar.gz > SHA256SUMS
           Project: cic-wireless-aa
           Commit: ${GITHUB_SHA}
           Branch: ${GITHUB_REF_NAME}
