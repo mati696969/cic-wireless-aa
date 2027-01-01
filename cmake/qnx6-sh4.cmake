@@ -1,0 +1,11 @@
+# Cross-compilation file for ghcr.io/ubis/qnx6-sh4-toolchain
+set(CMAKE_SYSTEM_NAME QNX)
+set(CMAKE_SYSTEM_PROCESSOR sh4)
+set(CMAKE_C_COMPILER qnx6-sh4-gcc)
+set(CMAKE_AR qnx6-sh4-ar)
+set(CMAKE_RANLIB qnx6-sh4-ranlib)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_C_FLAGS_INIT "-Wall -Wextra -Wpedantic -Os -m4")
