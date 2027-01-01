@@ -78,6 +78,7 @@ jobs:
               qnx6-sh4-nm build-qnx-sh4/libcic_wireless_qnx6_sh4.a
             '
 
+      
       - name: Package release
         run: |
           set -eu
@@ -87,15 +88,21 @@ jobs:
           tar -czf "release-package/cic-wireless-aa-${VERSION}.tar.gz" \
             -C build-qnx-sh4 .
 
-          cat > release-package/build-info.txt <<EOF
           cd release-package
           sha256sum *.tar.gz > SHA256SUMS
+
+          cat > build-info.txt <<EOF
           Project: cic-wireless-aa
           Commit: ${GITHUB_SHA}
           Branch: ${GITHUB_REF_NAME}
           Build date: $(date -u +%Y-%m-%dT%H:%M:%SZ)
           Toolchain: QNX SH-4
           EOF
+
+          echo "=== RELEASE CONTENT ==="
+          ls -lah
+          cat SHA256SUMS
+
 
       - name: Publish to Ubuntu server
         run: |
