@@ -1,0 +1,48 @@
+
+name: CIC Wireless AA CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build SH-4
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            ghcr.io/ubis/qnx6-sh4-toolchain:latest \
+            sh scripts/build-qnx-sh4.sh
+
+      - name: Verify SH-4 ELF
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            ghcr.io/ubis/qnx6-sh4-toolchain:latest \
+            sh -ec '
+              qnx6-sh4-readelf -h build-qnx-sh4/cic_sh4_probe
+              qnx6-sh4-nm build-qnx-sh4/libcic_wireless_qnx6_sh4.a
+            '
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cic-wireless-aa-sh4
+          path: build-qnx-sh4/
+          if-no-files-found: warn
+          retention-days: 14
