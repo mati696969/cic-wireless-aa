@@ -1,0 +1,13 @@
+/build/
+/build-*/
+*.o
+*.a
+*.so
+*.dll
+*.exe
+*.map
+*.core
+*.log
+.DS_Store
+.vscode/
+.idea/

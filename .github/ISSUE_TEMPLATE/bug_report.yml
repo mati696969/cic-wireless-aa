@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible issue in the portable scaffold or a hardware test.
+title: "[BUG] "
+labels: [bug]
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Test target
+      options:
+        - Linux host build
+        - QNX host/CIC
+        - Edimax EW-7811UTC
+        - BMW Combox
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps and logs
+      description: Include exact commands, observed output and expected behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Evidence
+      options:
+        - label: I have included logs or a reproducible test case.
+          required: true
