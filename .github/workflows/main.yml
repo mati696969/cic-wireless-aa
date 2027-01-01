@@ -1,5 +1,5 @@
 
-name: CIC Wireless AA CI
+name: CIC Wireless AA CI/CD
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure with sanitizers
+      - name: Configure
         run: |
           cmake -S . -B build-sanitizers \
             -DCMAKE_BUILD_TYPE=Debug \
@@ -44,20 +44,25 @@ jobs:
       - name: Build
         run: cmake --build build-sanitizers --parallel
 
-      - name: Run sanitizer tests
+      - name: Test
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build-sanitizers --output-on-failure
 
   qnx-sh4:
-    name: QNX SH-4 cross-build
-    runs-on: ubuntu-latest
+    name: QNX SH-4 build and deployment
+    runs-on: [self-hosted, Linux, X64]
+    if: github.event_name != 'pull_request'
+    needs:
+      - host-tests
+      - sanitizer-tests
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build SH-4
+      - name: Build SH-4 using local Docker
         run: |
           chmod +x scripts/build-qnx-sh4.sh
           ./scripts/build-qnx-sh4.sh
@@ -73,11 +78,34 @@ jobs:
               qnx6-sh4-nm build-qnx-sh4/libcic_wireless_qnx6_sh4.a
             '
 
-      - name: Upload artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cic-wireless-aa-sh4
-          path: build-qnx-sh4/
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Package release
+        run: |
+          set -eu
+          VERSION="${GITHUB_SHA:0:12}"
+          mkdir -p release-package
+
+          tar -czf "release-package/cic-wireless-aa-${VERSION}.tar.gz" \
+            -C build-qnx-sh4 .
+
+          cat > release-package/build-info.txt <<EOF
+          Project: cic-wireless-aa
+          Commit: ${GITHUB_SHA}
+          Branch: ${GITHUB_REF_NAME}
+          Build date: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          Toolchain: QNX SH-4
+          EOF
+
+      - name: Publish to Ubuntu server
+        run: |
+          set -eu
+          VERSION="${GITHUB_SHA:0:12}"
+          RELEASE="/opt/cic-wireless-aa/releases/${VERSION}"
+
+          mkdir -p "$RELEASE"
+          cp release-package/* "$RELEASE/"
+
+          ln -sfn "$RELEASE" /opt/cic-wireless-aa/current
+
+          echo "Published release: $RELEASE"
+          ls -lah "$RELEASE"
+          readlink -f /opt/cic-wireless-aa/current
