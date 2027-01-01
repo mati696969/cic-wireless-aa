@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+    export PATH="/opt/qnx6-sh4/bin:$PATH"
 
 IMAGE=${QNX_SH4_IMAGE:-ghcr.io/ubis/qnx6-sh4-toolchain:latest}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -15,6 +16,7 @@ docker run --rm -u "$(id -u):$(id -g)" \
   -v "$ROOT":/src -w /src "$IMAGE" \
   sh -ec '
     set -eu
+    export PATH="/opt/qnx6-sh4/bin:$PATH"
     mkdir -p "$1/obj"
     for src in \
       src/common/usb_identity.c \
